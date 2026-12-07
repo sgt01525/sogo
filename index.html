@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>忘れ物管理システム</title>
+  <style>
+    :root {
+      --primary: #007AFF;
+      --primary-dark: #0056b3;
+      --success: #34C759;
+      --danger: #FF3B30;
+      --warning: #FF9500;
+      --info: #5856D6;
+      --bg: #F2F2F7;
+      --card: #FFFFFF;
+      --text: #1C1C1E;
+      --text-sub: #8E8E93;
+      --border: #D1D1D6;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: 80px;
+    }
+
+    /* ヘッダー＆ナビゲーション */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .nav-btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .nav-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* メインコンテナ */
+    main {
+      max-width: 960px;
+      margin: 20px auto;
+      padding: 0 16px;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* カードUI */
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .card h2 {
+      margin-top: 0;
+      font-size: 18px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+
+    /* フォーム要素 */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    input[type="text"],
+    input[type="tel"],
+    input[type="date"],
+    select {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      appearance: none;
+    }
+
+    select {
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238E8E93' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 16px;
+      padding-right: 36px;
+    }
+
+    input[readonly] {
+      background: var(--bg);
+      color: var(--text-sub);
+    }
+
+    /* カメラ・写真プレビュー */
+    .camera-area {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      background: #FAFAFC;
+    }
+
+    .camera-btn {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 24px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #photoInput {
+      display: none;
+    }
+
+    #photoPreview {
+      max-width: 100%;
+      max-height: 280px;
+      border-radius: 8px;
+      margin-top: 12px;
+      display: none;
+      object-fit: contain;
+    }
+
+    /* ボタン共通 */
+    .btn {
+      padding: 14px 20px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-danger  { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 7px 11px; font-size: 13px; border-radius: 6px; }
+
+    /* 一覧カード */
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .item-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .item-card {
+      background: var(--card);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .item-img {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      background: #E5E5EA;
+    }
+
+    .item-body {
+      padding: 14px;
+      flex: 1;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .badge-stored { background: #FFF3CD; color: #856404; }
+    .badge-scheduled { background: #E0ECFF; color: #004085; }
+    .badge-returned { background: #D4EDDA; color: #155724; }
+
+    .item-id {
+      font-size: 13px;
+      color: var(--text-sub);
+      font-family: monospace;
+    }
+
+    .item-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 4px 0 8px;
+    }
+
+    .item-meta {
+      font-size: 13px;
+      color: #48484A;
+      line-height: 1.5;
+    }
+
+    .info-box {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .info-box-scheduled {
+      background: #F0F6FF;
+      border: 1px solid #B8DAFF;
+      color: #004085;
+    }
+
+    .info-box-returned {
+      background: #F8F9FA;
+      border: 1px dashed var(--border);
+      color: #333;
+    }
+
+    .item-footer {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      background: #FAFAFC;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .footer-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* モーダル（引き取り連絡・返却手続き） */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: var(--card);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 600px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+    }
+
+    /* 手書きサインキャンバス */
+    .sig-wrapper {
+      border: 2px solid var(--primary);
+      border-radius: 8px;
+      background: #fff;
+      position: relative;
+      touch-action: none;
+    }
+
+    #sigCanvas {
+      width: 100%;
+      height: 180px;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .sig-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    /* 設定画面のリスト管理 */
+    .master-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .tag-list {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .tag-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tag-list li:last-child {
+      border-bottom: none;
+    }
+
+    .add-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .returned-sig-img {
+      max-width: 200px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      margin-top: 6px;
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📦 忘れ物管理</h1>
+  <nav class="nav-tabs">
+    <button class="nav-btn active" onclick="switchTab('register', this)">＋ 新規登録</button>
+    <button class="nav-btn" onclick="switchTab('list', this)">📋 一覧・管理</button>
+    <button class="nav-btn" onclick="switchTab('settings', this)">⚙️ 設定</button>
+  </nav>
+</header>
+
+<main>
+  <!-- 1. 新規登録画面 -->
+  <section id="view-register" class="view-section active">
+    <div class="card">
+      <h2>新規忘れ物登録</h2>
+      <form id="registerForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>管理番号（自動採番）</label>
+            <input type="text" id="regId" readonly>
+          </div>
+          <div class="form-group">
+            <label>登録日時（自動設定）</label>
+            <input type="text" id="regDate" readonly>
+          </div>
+
+          <div class="form-group full">
+            <label>写真撮影（必須）</label>
+            <div class="camera-area">
+              <label for="photoInput" class="camera-btn">📷 カメラで撮影 / 写真選択</label>
+              <input type="file" id="photoInput" accept="image/*" capture="environment">
+              <div>
+                <img id="photoPreview" alt="プレビュー">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>拾得場所</label>
+            <select id="regPlace" required></select>
+          </div>
+
+          <div class="form-group">
+            <label>担当者名</label>
+            <select id="regStaff" required></select>
+          </div>
+
+          <div class="form-group">
+            <label>物品名</label>
+            <select id="regItem" onchange="toggleOtherItem()" required></select>
+          </div>
+
+          <div class="form-group" id="otherItemGroup" style="display:none;">
+            <label>物品名（その他の詳細を入力）</label>
+            <input type="text" id="regItemOther" placeholder="例：青い折り畳み傘、ワイヤレスイヤホンなど">
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="margin-top: 10px;">この内容で登録する</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 2. 一覧・管理画面 -->
+  <section id="view-list" class="view-section">
+    <div class="filter-bar">
+      <select id="filterStatus" onchange="renderList()" style="width: auto;">
+        <option value="unreturned">未返却（保管中＋引き取り予定）</option>
+        <option value="stored">保管中のみ</option>
+        <option value="scheduled">引き取り予定のみ</option>
+        <option value="returned">返却済のみ</option>
+        <option value="all">すべて表示</option>
+      </select>
+      <input type="text" id="filterKeyword" placeholder="管理番号・物品名・場所・連絡者名で検索..." oninput="renderList()" style="flex:1; min-width: 220px;">
+    </div>
+    <div id="itemList" class="item-list"></div>
+  </section>
+
+  <!-- 3. 設定画面 -->
+  <section id="view-settings" class="view-section">
+    <div class="card">
+      <h2>プルダウン選択肢の編集</h2>
+      <p style="font-size: 14px; color: var(--text-sub); margin-top: 0;">
+        登録画面に表示される選択肢を自由に追加・削除できます。（※「その他」は物品名に自動で含まれます）
+      </p>
+      <div class="master-grid">
+        <!-- 場所 -->
+        <div>
+          <label>📍 拾得場所</label>
+          <div class="add-row">
+            <input type="text" id="newPlace" placeholder="新しい場所を追加">
+            <button type="button" class="btn btn-primary btn-sm" style="width:auto;" onclick="addMaster('places', 'newPlace')">追加</button>
+          </div>
+          <ul id="list-places" class="tag-list"></ul>
+        </div>
+
+        <!-- 担当者名 -->
+        <div>
+          <label>👤 担当者名</label>
+          <div class="add-row">
+            <input type="text" id="newStaff" placeholder="新しい担当者を追加">
+            <button type="button" class="btn btn-primary btn-sm" style="width:auto;" onclick="addMaster('staff', 'newStaff')">追加</button>
+          </div>
+          <ul id="list-staff" class="tag-list"></ul>
+        </div>
+
+        <!-- 物品名 -->
+        <div>
+          <label>🎒 物品名</label>
+          <div class="add-row">
+            <input type="text" id="newItem" placeholder="新しい物品名を追加">
+            <button type="button" class="btn btn-primary btn-sm" style="width:auto;" onclick="addMaster('items', 'newItem')">追加</button>
+          </div>
+          <ul id="list-items" class="tag-list"></ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>データ管理・バックアップ</h2>
+      <p style="font-size: 14px; color: var(--text-sub); margin-top: 0;">
+        データは端末内に保存されています。定期的なバックアップを推奨します。
+      </p>
+      <div style="display:flex; gap:12px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline" onclick="exportBackup()">💾 バックアップ保存 (JSON)</button>
+        <label class="btn btn-outline" style="margin:0;">
+          📂 バックアップ復元
+          <input type="file" accept=".json" onchange="importBackup(event)" style="display:none;">
+        </label>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 引き取り連絡登録モーダル -->
+<div id="scheduleModal" class="modal-overlay">
+  <div class="modal-content">
+    <h2 style="margin-top:0;">📞 引き取り連絡の登録・編集</h2>
+    <div id="scheduleModalItemInfo" style="background:var(--bg); padding:12px; border-radius:8px; margin-bottom:16px; font-size:14px;"></div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label>連絡があった日</label>
+        <input type="date" id="schedContactDate" required>
+      </div>
+      <div class="form-group">
+        <label>引き取り予定日</label>
+        <input type="date" id="schedPickupDate" required>
+      </div>
+      <div class="form-group">
+        <label>相手の名前</label>
+        <input type="text" id="schedName" placeholder="例：山田 太郎" required>
+      </div>
+      <div class="form-group">
+        <label>連絡先電話番号</label>
+        <input type="tel" id="schedPhone" placeholder="例：090-1234-5678" required>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeScheduleModal()">キャンセル</button>
+      <button type="button" id="cancelScheduleBtn" class="btn btn-outline" style="color:var(--danger); display:none;" onclick="revertToStored()">「保管中」に戻す</button>
+      <button type="button" class="btn btn-warning" style="flex:2;" onclick="submitSchedule()">「引き取り予定」として保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 返却手続きモーダル -->
+<div id="returnModal" class="modal-overlay">
+  <div class="modal-content">
+    <h2 style="margin-top:0;">✅ 忘れ物 返却手続き</h2>
+    <div id="modalItemInfo" style="background:var(--bg); padding:12px; border-radius:8px; margin-bottom:16px; font-size:14px;"></div>
+
+    <div class="form-group">
+      <label>受取人 氏名（下の枠内に指またはペンでご記入ください）</label>
+      <div class="sig-wrapper">
+        <canvas id="sigCanvas"></canvas>
+      </div>
+      <div class="sig-controls">
+        <span>※枠内に大きくご署名ください</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="clearSignature()">書き直す</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>連絡先電話番号</label>
+      <input type="tel" id="returnPhone" placeholder="例：090-1234-5678">
+    </div>
+
+    <div style="display:flex; gap:10px; margin-top:20px;">
+      <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeReturnModal()">キャンセル</button>
+      <button type="button" class="btn btn-success" style="flex:2;" onclick="submitReturn()">返却を完了する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ==========================================
+  // 1. データベース(IndexedDB) & マスタ管理
+  // ==========================================
+  const DB_NAME = 'LostAndFoundDB';
+  const DB_VERSION = 1;
+  let db;
+
+  const DEFAULT_MASTERS = {
+    places: ['受付・フロント', '第1コート', '第2コート', '更衣室・ロッカー', '駐車場', 'ロビー・休憩所'],
+    staff: ['佐藤', '鈴木', '高橋', '田中'],
+    items: ['水筒・ボトル', 'タオル', 'ラケット', '帽子・ウェア', '財布・カードケース', '鍵', 'スマートフォン']
+  };
+
+  let masters = JSON.parse(localStorage.getItem('lf_masters')) || DEFAULT_MASTERS;
+
+  function saveMasters() {
+    localStorage.setItem('lf_masters', JSON.stringify(masters));
+    populateDropdowns();
+    renderMasterLists();
+  }
+
+  function initDB() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      request.onupgradeneeded = (e) => {
+        const database = e.target.result;
+        if (!database.objectStoreNames.contains('items')) {
+          database.createObjectStore('items', { keyPath: 'id' });
+        }
+      };
+      request.onsuccess = (e) => {
+        db = e.target.result;
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist();
+        }
+        resolve(db);
+      };
+      request.onerror = (e) => reject(e);
+    });
+  }
+
+  function getAllItems() {
+    return new Promise((resolve) => {
+      const tx = db.transaction('items', 'readonly');
+      const store = tx.objectStore('items');
+      const req = store.getAll();
+      req.onsuccess = () => resolve(req.result.sort((a, b) => b.createdAt - a.createdAt));
+    });
+  }
+
+  function saveItem(item) {
+    return new Promise((resolve) => {
+      const tx = db.transaction('items', 'readwrite');
+      tx.objectStore('items').put(item);
+      tx.oncomplete = () => resolve();
+    });
+  }
+
+  function deleteItem(id) {
+    return new Promise((resolve) => {
+      const tx = db.transaction('items', 'readwrite');
+      tx.objectStore('items').delete(id);
+      tx.oncomplete = () => resolve();
+    });
+  }
+
+  // ==========================================
+  // 2. 画面切り替え & フォーム初期化
+  // ==========================================
+  function switchTab(tabName, btnEl) {
+    document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(`view-${tabName}`).classList.add('active');
+    if (btnEl) btnEl.classList.add('active');
+
+    if (tabName === 'register') prepareNewForm();
+    if (tabName === 'list') renderList();
+    if (tabName === 'settings') renderMasterLists();
+  }
+
+  function populateDropdowns() {
+    const placeSel = document.getElementById('regPlace');
+    const staffSel = document.getElementById('regStaff');
+    const itemSel  = document.getElementById('regItem');
+
+    placeSel.innerHTML = masters.places.map(v => `<option value="${v}">${v}</option>`).join('');
+    staffSel.innerHTML = masters.staff.map(v => `<option value="${v}">${v}</option>`).join('');
+    itemSel.innerHTML  = masters.items.map(v => `<option value="${v}">${v}</option>`).join('') + `<option value="その他">その他（自由記述）</option>`;
+  }
+
+  function toggleOtherItem() {
+    const val = document.getElementById('regItem').value;
+    const group = document.getElementById('otherItemGroup');
+    const input = document.getElementById('regItemOther');
+    if (val === 'その他') {
+      group.style.display = 'block';
+      input.required = true;
+    } else {
+      group.style.display = 'none';
+      input.required = false;
+      input.value = '';
+    }
+  }
+
+  async function prepareNewForm() {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const hh = String(now.getHours()).padStart(2, '0');
+    const min = String(now.getMinutes()).padStart(2, '0');
+
+    document.getElementById('regDate').value = `${yyyy}/${mm}/${dd} ${hh}:${min}`;
+
+    const prefix = `${yyyy}${mm}${dd}-`;
+    const all = await getAllItems();
+    const todayItems = all.filter(item => item.id.startsWith(prefix));
+    let maxSeq = 0;
+    todayItems.forEach(item => {
+      const seq = parseInt(item.id.split('-')[1], 10);
+      if (!isNaN(seq) && seq > maxSeq) maxSeq = seq;
+    });
+    document.getElementById('regId').value = prefix + String(maxSeq + 1).padStart(3, '0');
+    toggleOtherItem();
+  }
+
+  // ==========================================
+  // 3. 写真圧縮処理 & 新規登録
+  // ==========================================
+  let currentPhotoDataUrl = '';
+
+  document.getElementById('photoInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(event) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 800;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > MAX_WIDTH) {
+          height = Math.round((height * MAX_WIDTH) / width);
+          width = MAX_WIDTH;
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        currentPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.75);
+        const preview = document.getElementById('photoPreview');
+        preview.src = currentPhotoDataUrl;
+        preview.style.display = 'inline-block';
+      };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('registerForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    if (!currentPhotoDataUrl) {
+      alert('忘れ物の写真を撮影（または選択）してください。');
+      return;
+    }
+
+    const itemCategory = document.getElementById('regItem').value;
+    const itemDetail = document.getElementById('regItemOther').value.trim();
+    const displayItemName = (itemCategory === 'その他') ? `その他（${itemDetail}）` : itemCategory;
+
+    const newItem = {
+      id: document.getElementById('regId').value,
+      dateStr: document.getElementById('regDate').value,
+      createdAt: Date.now(),
+      photo: currentPhotoDataUrl,
+      place: document.getElementById('regPlace').value,
+      staff: document.getElementById('regStaff').value,
+      itemName: displayItemName,
+      status: 'stored', // stored | scheduled | returned
+      scheduleInfo: null,
+      returnInfo: null
+    };
+
+    await saveItem(newItem);
+    alert(`管理番号【${newItem.id}】で登録しました。`);
+
+    this.reset();
+    currentPhotoDataUrl = '';
+    document.getElementById('photoPreview').style.display = 'none';
+    prepareNewForm();
+  });
+
+  // ==========================================
+  // 4. 一覧表示 & 削除
+  // ==========================================
+  function formatDateSlash(yyyyMmDd) {
+    if (!yyyyMmDd) return '';
+    return yyyyMmDd.replace(/-/g, '/');
+  }
+
+  async function renderList() {
+    const statusFilter = document.getElementById('filterStatus').value;
+    const keyword = document.getElementById('filterKeyword').value.toLowerCase();
+    const items = await getAllItems();
+
+    const filtered = items.filter(item => {
+      if (statusFilter === 'unreturned') {
+        if (item.status === 'returned') return false;
+      } else if (statusFilter !== 'all' && item.status !== statusFilter) {
+        return false;
+      }
+
+      if (keyword) {
+        const schedText = item.scheduleInfo ? `${item.scheduleInfo.name} ${item.scheduleInfo.phone}` : '';
+        const text = `${item.id} ${item.itemName} ${item.place} ${item.staff} ${schedText}`.toLowerCase();
+        if (!text.includes(keyword)) return false;
+      }
+      return true;
+    });
+
+    const container = document.getElementById('itemList');
+    if (filtered.length === 0) {
+      container.innerHTML = '<p style="color:var(--text-sub); grid-column:1/-1; text-align:center; padding:40px;">該当するデータがありません。</p>';
+      return;
+    }
+
+    container.innerHTML = filtered.map(item => {
+      let statusBadge = '';
+      if (item.status === 'stored') {
+        statusBadge = '<span class="badge badge-stored">保管中</span>';
+      } else if (item.status === 'scheduled') {
+        statusBadge = '<span class="badge badge-scheduled">引き取り予定</span>';
+      } else {
+        statusBadge = '<span class="badge badge-returned">返却済</span>';
+      }
+
+      // 引き取り予定情報の表示
+      let scheduleDetailHtml = '';
+      if (item.scheduleInfo) {
+        scheduleDetailHtml = `
+          <div class="info-box info-box-scheduled">
+            <div><strong>📅 引き取り予定日:</strong> ${formatDateSlash(item.scheduleInfo.pickupDate)}</div>
+            <div><strong>📞 連絡日:</strong> ${formatDateSlash(item.scheduleInfo.contactDate)}</div>
+            <div><strong>👤 連絡者:</strong> ${item.scheduleInfo.name}（${item.scheduleInfo.phone}）</div>
+          </div>
+        `;
+      }
+
+      // 返却済情報の表示
+      let returnDetailHtml = '';
+      if (item.status === 'returned' && item.returnInfo) {
+        returnDetailHtml = `
+          <div class="info-box info-box-returned">
+            <div><strong>✅ 返却日時:</strong> ${item.returnInfo.returnedAt}</div>
+            <div><strong>📞 連絡先:</strong> ${item.returnInfo.phone}</div>
+            <div><strong>✍️ 受取サイン:</strong><br><img src="${item.returnInfo.signature}" class="returned-sig-img"></div>
+          </div>
+        `;
+      }
+
+      // フッターのアクションボタン切り替え
+      let actionButtons = '';
+      if (item.status === 'stored') {
+        actionButtons = `
+          <button class="btn btn-warning btn-sm" onclick="openScheduleModal('${item.id}')">📞 引き取り連絡</button>
+          <button class="btn btn-success btn-sm" onclick="openReturnModal('${item.id}')">返却手続き</button>
+        `;
+      } else if (item.status === 'scheduled') {
+        actionButtons = `
+          <button class="btn btn-outline btn-sm" onclick="openScheduleModal('${item.id}')">予定編集</button>
+          <button class="btn btn-success btn-sm" onclick="openReturnModal('${item.id}')">返却手続き</button>
+        `;
+      } else {
+        actionButtons = `<span style="font-size:12px; color:var(--text-sub); font-weight:600;">返却完了</span>`;
+      }
+
+      return `
+        <div class="item-card">
+          <img src="${item.photo}" class="item-img" alt="忘れ物写真">
+          <div class="item-body">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              ${statusBadge}
+              <span class="item-id">${item.id}</span>
+            </div>
+            <div class="item-title">${item.itemName}</div>
+            <div class="item-meta">
+              <div>🕒 拾得: ${item.dateStr}</div>
+              <div>📍 場所: ${item.place}（担当: ${item.staff}）</div>
+            </div>
+            ${scheduleDetailHtml}
+            ${returnDetailHtml}
+          </div>
+          <div class="item-footer">
+            <div class="footer-actions">${actionButtons}</div>
+            <button class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="confirmDelete('${item.id}')">削除</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function confirmDelete(id) {
+    if (confirm(`管理番号【${id}】のデータを完全に削除しますか？`)) {
+      await deleteItem(id);
+      renderList();
+    }
+  }
+
+  // ==========================================
+  // 5. 引き取り連絡（予定）モーダル
+  // ==========================================
+  let activeScheduleId = null;
+
+  function getTodayInputString() {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  async function openScheduleModal(id) {
+    const items = await getAllItems();
+    const item = items.find(i => i.id === id);
+    if (!item) return;
+
+    activeScheduleId = id;
+    document.getElementById('scheduleModalItemInfo').innerHTML = `
+      <strong>管理番号:</strong> ${item.id} ／ <strong>物品:</strong> ${item.itemName}<br>
+      <strong>拾得日時:</strong> ${item.dateStr} ／ <strong>場所:</strong> ${item.place}
+    `;
+
+    const cancelBtn = document.getElementById('cancelScheduleBtn');
+    if (item.scheduleInfo) {
+      // 既存の予定を編集する場合
+      document.getElementById('schedContactDate').value = item.scheduleInfo.contactDate || getTodayInputString();
+      document.getElementById('schedPickupDate').value = item.scheduleInfo.pickupDate || '';
+      document.getElementById('schedName').value = item.scheduleInfo.name || '';
+      document.getElementById('schedPhone').value = item.scheduleInfo.phone || '';
+      cancelBtn.style.display = 'inline-flex';
+    } else {
+      // 新規に引き取り連絡を登録する場合
+      document.getElementById('schedContactDate').value = getTodayInputString();
+      document.getElementById('schedPickupDate').value = '';
+      document.getElementById('schedName').value = '';
+      document.getElementById('schedPhone').value = '';
+      cancelBtn.style.display = 'none';
+    }
+
+    document.getElementById('scheduleModal').classList.add('active');
+  }
+
+  function closeScheduleModal() {
+    document.getElementById('scheduleModal').classList.remove('active');
+    activeScheduleId = null;
+  }
+
+  async function submitSchedule() {
+    const contactDate = document.getElementById('schedContactDate').value;
+    const pickupDate = document.getElementById('schedPickupDate').value;
+    const name = document.getElementById('schedName').value.trim();
+    const phone = document.getElementById('schedPhone').value.trim();
+
+    if (!contactDate || !pickupDate || !name || !phone) {
+      alert('連絡日・引き取り予定日・相手の名前・電話番号をすべて入力してください。');
+      return;
+    }
+
+    const items = await getAllItems();
+    const item = items.find(i => i.id === activeScheduleId);
+    if (!item) return;
+
+    item.status = 'scheduled';
+    item.scheduleInfo = {
+      contactDate,
+      pickupDate,
+      name,
+      phone
+    };
+
+    await saveItem(item);
+    closeScheduleModal();
+    renderList();
+    alert('「引き取り予定」として登録しました。');
+  }
+
+  async function revertToStored() {
+    if (!confirm('引き取り予定を取り消して「保管中」に戻しますか？')) return;
+    const items = await getAllItems();
+    const item = items.find(i => i.id === activeScheduleId);
+    if (!item) return;
+
+    item.status = 'stored';
+    item.scheduleInfo = null;
+    await saveItem(item);
+    closeScheduleModal();
+    renderList();
+  }
+
+  // ==========================================
+  // 6. 返却モーダル & 手書きサイン(Canvas)
+  // ==========================================
+  let activeReturnId = null;
+  let canvas, ctx, isDrawing = false, hasSigned = false;
+
+  function initSignatureCanvas() {
+    canvas = document.getElementById('sigCanvas');
+    ctx = canvas.getContext('2d');
+
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * 2;
+    canvas.height = rect.height * 2;
+    ctx.scale(2, 2);
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#000000';
+
+    const getPos = (e) => {
+      const r = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - r.left, y: clientY - r.top };
+    };
+
+    const startDraw = (e) => {
+      e.preventDefault();
+      isDrawing = true;
+      hasSigned = true;
+      const pos = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+    };
+
+    const draw = (e) => {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const pos = getPos(e);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+    };
+
+    const endDraw = () => { isDrawing = false; };
+
+    canvas.onmousedown = startDraw;
+    canvas.onmousemove = draw;
+    canvas.onmouseup = endDraw;
+    canvas.onmouseleave = endDraw;
+
+    canvas.ontouchstart = startDraw;
+    canvas.ontouchmove = draw;
+    canvas.ontouchend = endDraw;
+  }
+
+  function clearSignature() {
+    const rect = canvas.getBoundingClientRect();
+    ctx.clearRect(0, 0, rect.width, rect.height);
+    hasSigned = false;
+  }
+
+  async function openReturnModal(id) {
+    const items = await getAllItems();
+    const item = items.find(i => i.id === id);
+    if (!item) return;
+
+    activeReturnId = id;
+
+    let extraInfo = '';
+    if (item.scheduleInfo) {
+      extraInfo = `<br><span style="color:#004085;"><strong>引き取り連絡者:</strong> ${item.scheduleInfo.name}（予定日: ${formatDateSlash(item.scheduleInfo.pickupDate)}）</span>`;
+    }
+
+    document.getElementById('modalItemInfo').innerHTML = `
+      <strong>管理番号:</strong> ${item.id} ／ <strong>物品:</strong> ${item.itemName}<br>
+      <strong>拾得日時:</strong> ${item.dateStr} ／ <strong>場所:</strong> ${item.place}
+      ${extraInfo}
+    `;
+
+    // 引き取り連絡時の電話番号があれば自動セット
+    document.getElementById('returnPhone').value = item.scheduleInfo ? item.scheduleInfo.phone : '';
+    document.getElementById('returnModal').classList.add('active');
+
+    setTimeout(() => {
+      initSignatureCanvas();
+      hasSigned = false;
+    }, 50);
+  }
+
+  function closeReturnModal() {
+    document.getElementById('returnModal').classList.remove('active');
+    activeReturnId = null;
+  }
+
+  async function submitReturn() {
+    const phone = document.getElementById('returnPhone').value.trim();
+    if (!hasSigned) {
+      alert('受取人の氏名を手書きでご記入ください。');
+      return;
+    }
+    if (!phone) {
+      alert('連絡先電話番号を入力してください。');
+      return;
+    }
+
+    const items = await getAllItems();
+    const item = items.find(i => i.id === activeReturnId);
+    if (!item) return;
+
+    const now = new Date();
+    const returnedAt = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+    item.status = 'returned';
+    item.returnInfo = {
+      returnedAt,
+      phone,
+      signature: canvas.toDataURL('image/png')
+    };
+
+    await saveItem(item);
+    closeReturnModal();
+    renderList();
+    alert('返却処理を完了しました。');
+  }
+
+  // ==========================================
+  // 7. 設定画面（マスタ追加・削除・バックアップ）
+  // ==========================================
+  function renderMasterLists() {
+    ['places', 'staff', 'items'].forEach(key => {
+      const ul = document.getElementById(`list-${key}`);
+      ul.innerHTML = masters[key].map((val, idx) => `
+        <li>
+          <span>${val}</span>
+          <button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="removeMaster('${key}', ${idx})">削除</button>
+        </li>
+      `).join('');
+    });
+  }
+
+  function addMaster(key, inputId) {
+    const input = document.getElementById(inputId);
+    const val = input.value.trim();
+    if (!val) return;
+    if (masters[key].includes(val)) {
+      alert('すでに登録されています。');
+      return;
+    }
+    masters[key].push(val);
+    input.value = '';
+    saveMasters();
+  }
+
+  function removeMaster(key, index) {
+    if (masters[key].length <= 1) {
+      alert('最低1つの項目が必要です。');
+      return;
+    }
+    masters[key].splice(index, 1);
+    saveMasters();
+  }
+
+  async function exportBackup() {
+    const items = await getAllItems();
+    const backupData = { masters, items, exportedAt: new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(backupData)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lost_found_backup_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importBackup(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (data.masters) {
+          masters = data.masters;
+          saveMasters();
+        }
+        if (Array.isArray(data.items)) {
+          for (const item of data.items) {
+            await saveItem(item);
+          }
+        }
+        alert('バックアップの復元が完了しました。');
+        renderList();
+      } catch (err) {
+        alert('ファイルの読み込みに失敗しました。');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // 起動時初期化
+  window.addEventListener('DOMContentLoaded', async () => {
+    await initDB();
+    populateDropdowns();
+    prepareNewForm();
+  });
+</script>
+
+</body>
+</html>
