@@ -418,11 +418,11 @@
 <body>
 
 <header>
-  <h1>📦 忘れ物管理</h1>
+  <h1>忘れ物管理システム</h1>
   <nav class="nav-tabs">
     <button class="nav-btn active" onclick="switchTab('register', this)">＋ 新規登録</button>
     <button class="nav-btn" onclick="switchTab('list', this)">📋 一覧・管理</button>
-    <button class="nav-btn" onclick="switchTab('settings', this)">⚙️ 設定</button>
+    <button class="nav-btn" onclick="switchTab('settings', this)">設定</button>
   </nav>
 </header>
 
@@ -445,7 +445,7 @@
           <div class="form-group full">
             <label>写真撮影（必須）</label>
             <div class="camera-area">
-              <label for="photoInput" class="camera-btn">📷 カメラで撮影 / 写真選択</label>
+              <label for="photoInput" class="camera-btn">カメラで撮影 / 写真選択</label>
               <input type="file" id="photoInput" accept="image/*" capture="environment">
               <div>
                 <img id="photoPreview" alt="プレビュー">
@@ -455,7 +455,12 @@
 
           <div class="form-group">
             <label>拾得場所</label>
-            <select id="regPlace" required></select>
+            <select id="regPlace" onchange="toggleOtherPlace()" required></select>
+          </div>
+
+          <div class="form-group" id="otherPlaceGroup" style="display:none;">
+            <label>拾得場所（その他の詳細を入力）</label>
+            <input type="text" id="regPlaceOther" placeholder="例：東側ベンチ付近、2階トイレ前など">
           </div>
 
           <div class="form-group">
@@ -499,7 +504,7 @@
     <div class="card">
       <h2>プルダウン選択肢の編集</h2>
       <p style="font-size: 14px; color: var(--text-sub); margin-top: 0;">
-        登録画面に表示される選択肢を自由に追加・削除できます。（※「その他」は物品名に自動で含まれます）
+        登録画面に表示される選択肢を自由に追加・削除できます。（※「その他」は拾得場所・物品名に自動で含まれます）
       </p>
       <div class="master-grid">
         <!-- 場所 -->
@@ -514,7 +519,7 @@
 
         <!-- 担当者名 -->
         <div>
-          <label>👤 担当者名</label>
+          <label>担当者名</label>
           <div class="add-row">
             <input type="text" id="newStaff" placeholder="新しい担当者を追加">
             <button type="button" class="btn btn-primary btn-sm" style="width:auto;" onclick="addMaster('staff', 'newStaff')">追加</button>
@@ -524,7 +529,7 @@
 
         <!-- 物品名 -->
         <div>
-          <label>🎒 物品名</label>
+          <label>物品名</label>
           <div class="add-row">
             <input type="text" id="newItem" placeholder="新しい物品名を追加">
             <button type="button" class="btn btn-primary btn-sm" style="width:auto;" onclick="addMaster('items', 'newItem')">追加</button>
@@ -535,12 +540,13 @@
     </div>
 
     <div class="card">
-      <h2>データ管理・バックアップ</h2>
+      <h2>データ管理・エクスポート</h2>
       <p style="font-size: 14px; color: var(--text-sub); margin-top: 0;">
-        データは端末内に保存されています。定期的なバックアップを推奨します。
+        一覧データのExcel用CSV出力や、端末移行・万が一に備えたJSONバックアップ（写真・サイン含む）が行えます。
       </p>
       <div style="display:flex; gap:12px; flex-wrap:wrap;">
-        <button type="button" class="btn btn-outline" onclick="exportBackup()">💾 バックアップ保存 (JSON)</button>
+        <button type="button" class="btn btn-success" onclick="exportCSV()">CSV書き出し (Excel用)</button>
+        <button type="button" class="btn btn-outline" onclick="exportBackup()">バックアップ保存 (JSON)</button>
         <label class="btn btn-outline" style="margin:0;">
           📂 バックアップ復元
           <input type="file" accept=".json" onchange="importBackup(event)" style="display:none;">
@@ -553,7 +559,7 @@
 <!-- 引き取り連絡登録モーダル -->
 <div id="scheduleModal" class="modal-overlay">
   <div class="modal-content">
-    <h2 style="margin-top:0;">📞 引き取り連絡の登録・編集</h2>
+    <h2 style="margin-top:0;">引き取り連絡の登録・編集</h2>
     <div id="scheduleModalItemInfo" style="background:var(--bg); padding:12px; border-radius:8px; margin-bottom:16px; font-size:14px;"></div>
 
     <div class="form-grid">
@@ -586,7 +592,7 @@
 <!-- 返却手続きモーダル -->
 <div id="returnModal" class="modal-overlay">
   <div class="modal-content">
-    <h2 style="margin-top:0;">✅ 忘れ物 返却手続き</h2>
+    <h2 style="margin-top:0;">忘れ物 返却手続き</h2>
     <div id="modalItemInfo" style="background:var(--bg); padding:12px; border-radius:8px; margin-bottom:16px; font-size:14px;"></div>
 
     <div class="form-group">
@@ -621,9 +627,9 @@
   let db;
 
   const DEFAULT_MASTERS = {
-    places: ['受付・フロント', '第1コート', '第2コート', '更衣室・ロッカー', '駐車場', 'ロビー・休憩所'],
-    staff: ['佐藤', '鈴木', '高橋', '田中'],
-    items: ['水筒・ボトル', 'タオル', 'ラケット', '帽子・ウェア', '財布・カードケース', '鍵', 'スマートフォン']
+    places: ['受付・フロント', 'アリーナ', '陸上競技場', '野球場', 'テニスコート', '駐車場', '男子更衣室', '女子更衣室'],
+    staff: ['佐藤', '渡辺', '青木', '原田', 'クリバリー','岡田','中山'],
+    items: ['水筒・ボトル', 'タオル', '帽子', 'ウェア', '財布・カードケース', '鍵', 'スマートフォン']
   };
 
   let masters = JSON.parse(localStorage.getItem('lf_masters')) || DEFAULT_MASTERS;
@@ -698,9 +704,23 @@
     const staffSel = document.getElementById('regStaff');
     const itemSel  = document.getElementById('regItem');
 
-    placeSel.innerHTML = masters.places.map(v => `<option value="${v}">${v}</option>`).join('');
+    placeSel.innerHTML = masters.places.map(v => `<option value="${v}">${v}</option>`).join('') + `<option value="その他">その他（自由記述）</option>`;
     staffSel.innerHTML = masters.staff.map(v => `<option value="${v}">${v}</option>`).join('');
     itemSel.innerHTML  = masters.items.map(v => `<option value="${v}">${v}</option>`).join('') + `<option value="その他">その他（自由記述）</option>`;
+  }
+
+  function toggleOtherPlace() {
+    const val = document.getElementById('regPlace').value;
+    const group = document.getElementById('otherPlaceGroup');
+    const input = document.getElementById('regPlaceOther');
+    if (val === 'その他') {
+      group.style.display = 'block';
+      input.required = true;
+    } else {
+      group.style.display = 'none';
+      input.required = false;
+      input.value = '';
+    }
   }
 
   function toggleOtherItem() {
@@ -736,6 +756,7 @@
       if (!isNaN(seq) && seq > maxSeq) maxSeq = seq;
     });
     document.getElementById('regId').value = prefix + String(maxSeq + 1).padStart(3, '0');
+    toggleOtherPlace();
     toggleOtherItem();
   }
 
@@ -783,6 +804,10 @@
       return;
     }
 
+    const placeCategory = document.getElementById('regPlace').value;
+    const placeDetail = document.getElementById('regPlaceOther').value.trim();
+    const displayPlaceName = (placeCategory === 'その他') ? `その他（${placeDetail}）` : placeCategory;
+
     const itemCategory = document.getElementById('regItem').value;
     const itemDetail = document.getElementById('regItemOther').value.trim();
     const displayItemName = (itemCategory === 'その他') ? `その他（${itemDetail}）` : itemCategory;
@@ -792,7 +817,7 @@
       dateStr: document.getElementById('regDate').value,
       createdAt: Date.now(),
       photo: currentPhotoDataUrl,
-      place: document.getElementById('regPlace').value,
+      place: displayPlaceName,
       staff: document.getElementById('regStaff').value,
       itemName: displayItemName,
       status: 'stored', // stored | scheduled | returned
@@ -853,7 +878,6 @@
         statusBadge = '<span class="badge badge-returned">返却済</span>';
       }
 
-      // 引き取り予定情報の表示
       let scheduleDetailHtml = '';
       if (item.scheduleInfo) {
         scheduleDetailHtml = `
@@ -865,7 +889,6 @@
         `;
       }
 
-      // 返却済情報の表示
       let returnDetailHtml = '';
       if (item.status === 'returned' && item.returnInfo) {
         returnDetailHtml = `
@@ -877,7 +900,6 @@
         `;
       }
 
-      // フッターのアクションボタン切り替え
       let actionButtons = '';
       if (item.status === 'stored') {
         actionButtons = `
@@ -951,14 +973,12 @@
 
     const cancelBtn = document.getElementById('cancelScheduleBtn');
     if (item.scheduleInfo) {
-      // 既存の予定を編集する場合
       document.getElementById('schedContactDate').value = item.scheduleInfo.contactDate || getTodayInputString();
       document.getElementById('schedPickupDate').value = item.scheduleInfo.pickupDate || '';
       document.getElementById('schedName').value = item.scheduleInfo.name || '';
       document.getElementById('schedPhone').value = item.scheduleInfo.phone || '';
       cancelBtn.style.display = 'inline-flex';
     } else {
-      // 新規に引き取り連絡を登録する場合
       document.getElementById('schedContactDate').value = getTodayInputString();
       document.getElementById('schedPickupDate').value = '';
       document.getElementById('schedName').value = '';
@@ -1095,7 +1115,6 @@
       ${extraInfo}
     `;
 
-    // 引き取り連絡時の電話番号があれば自動セット
     document.getElementById('returnPhone').value = item.scheduleInfo ? item.scheduleInfo.phone : '';
     document.getElementById('returnModal').classList.add('active');
 
@@ -1142,7 +1161,7 @@
   }
 
   // ==========================================
-  // 7. 設定画面（マスタ追加・削除・バックアップ）
+  // 7. 設定画面（マスタ追加・削除・CSV・バックアップ）
   // ==========================================
   function renderMasterLists() {
     ['places', 'staff', 'items'].forEach(key => {
@@ -1176,6 +1195,70 @@
     }
     masters[key].splice(index, 1);
     saveMasters();
+  }
+
+  // CSV出力（UTF-8 BOM付き・Excel文字化け防止）
+  function escapeCsvCell(val) {
+    if (val === null || val === undefined) return '""';
+    const str = String(val).replace(/"/g, '""');
+    return `"${str}"`;
+  }
+
+  async function exportCSV() {
+    const items = await getAllItems();
+    if (items.length === 0) {
+      alert('出力する忘れ物データがありません。');
+      return;
+    }
+
+    const statusLabelMap = {
+      stored: '保管中',
+      scheduled: '引き取り予定',
+      returned: '返却済'
+    };
+
+    const headers = [
+      '管理番号',
+      'ステータス',
+      '登録日時',
+      '拾得場所',
+      '担当者名',
+      '物品名',
+      '連絡があった日',
+      '引き取り予定日',
+      '連絡者名',
+      '連絡時電話番号',
+      '返却日時',
+      '返却時電話番号'
+    ];
+
+    const rows = items.map(item => {
+      const sched = item.scheduleInfo || {};
+      const ret = item.returnInfo || {};
+      return [
+        item.id,
+        statusLabelMap[item.status] || item.status,
+        item.dateStr,
+        item.place,
+        item.staff,
+        item.itemName,
+        formatDateSlash(sched.contactDate || ''),
+        formatDateSlash(sched.pickupDate || ''),
+        sched.name || '',
+        sched.phone || '',
+        ret.returnedAt || '',
+        ret.phone || ''
+      ].map(escapeCsvCell).join(',');
+    });
+
+    const csvContent = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lost_found_list_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   async function exportBackup() {
